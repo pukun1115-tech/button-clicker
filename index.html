@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!------------------------------------------------------------------------------------------------->
+<html lang="ja">
+    <head>
+        <meta charset="UTF-8">
+        <title>Button Clicker</title>
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                touch-action: manipulation;
+                user-select: none;
+                -webkit-user-select: none;
+                -webkit-touch-callout: none;
+                font-family: sans-serif;
+            }
+
+            #title {
+                width: 80vw;
+                height: 20vw;
+                font-size: 8vw;
+            }
+
+            #score {
+                width: 80vw;
+                height: 20vw;
+                font-size: 8vw;
+                font-weight: bold;
+            }
+
+            #click-button {
+                border-radius: 0;
+                width: 80vw;
+                height: 40vw;
+                font-size: 16vw;
+                font-weight: bold;
+            }
+
+            #status {
+                width: 80vw;
+                height: 20vw;
+                font-size: 8vw;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="title">Button Clicker</div>
+        <div id="score">0</div>
+        <button type="button" id="click-button">Click!</button>
+        <div id="status">Loading IndexedDB</div>
+
+        <script type="module">
+            let count = 0;
+            let db;
+            let saveTimer = null;
+            let activePointerId = null;
+
+            const scoreEl = document.getElementById("score");
+            const statusEl = document.getElementById("status");
+            const buttonEl = document.getElementById("click-button");
+
+            const request = indexedDB.open("ButtonClickerDB", 1);
+
+            function loadScore() {
+                const tx = db.transaction("player", "readonly");
+                const store = tx.objectStore("player");
+                const getReq = store.get("main");
+
+                getReq.onsuccess = () => {
+                    if (getReq.result) {
+                        count = getReq.result.count;
+                    }
+                    scoreEl.textContent = count.toLocaleString();
+                    statusEl.textContent = "Ready";
+                };
+            }
+
+            function scheduleSave() {
+                statusEl.textContent = "Not Saved";
+                clearTimeout(saveTimer);
+                saveTimer = setTimeout(() => {
+                    const tx = db.transaction("player", "readwrite");
+                    const store = tx.objectStore("player");
+
+                    store.put({ id: "main", count: count, lastSaved: new Date() });
+
+                    tx.oncomplete = () => {
+                        statusEl.textContent = `Saved (${new Date().toLocaleTimeString()})`;
+                    };
+                }, 500);
+            }
+
+            request.onsuccess = (e) => {
+                db = e.target.result;
+                loadScore();
+            };
+
+            request.onupgradeneeded = (e) => {
+                const database = e.target.result;
+                database.createObjectStore("player", { keyPath: "id" });
+            };
+
+            buttonEl.addEventListener("pointerdown", (e) => {
+                if (activePointerId !== null || !e.isPrimary) return;
+                if (!db) return;
+
+                activePointerId = e.pointerId;
+                count++;
+                scoreEl.textContent = count.toLocaleString();
+                scheduleSave();
+            });
+
+            const releasePointer = (e) => {
+                if (e.pointerId === activePointerId) {
+                    activePointerId = null;
+                }
+            };
+            window.addEventListener("pointerup", releasePointer);
+            window.addEventListener("pointercancel", releasePointer);
+        </script>
+    </body>
+</html>
