@@ -48,16 +48,18 @@
         <div id="score">0</div>
         <button type="button" id="click-button">Click!</button>
         <div id="status">Loading IndexedDB</div>
+        <button type="button" id="reset-button">Reset</button>
 
         <script type="module">
-            let count = 0;
+            let score = 0;
             let db;
             let saveTimer = null;
             let activePointerId = null;
 
             const scoreEl = document.getElementById("score");
             const statusEl = document.getElementById("status");
-            const buttonEl = document.getElementById("click-button");
+            const clickButtonEl = document.getElementById("click-button");
+            const resetButtonEl = document.getElementById("reset-button");
 
             const request = indexedDB.open("ButtonClickerDB", 1);
 
@@ -68,9 +70,9 @@
 
                 getReq.onsuccess = () => {
                     if (getReq.result) {
-                        count = getReq.result.count;
+                        score = getReq.result.score;
                     }
-                    scoreEl.textContent = count.toLocaleString();
+                    scoreEl.textContent = score.toLocaleString();
                     statusEl.textContent = "Ready";
                 };
             }
@@ -82,12 +84,28 @@
                     const tx = db.transaction("player", "readwrite");
                     const store = tx.objectStore("player");
 
-                    store.put({ id: "main", count: count, lastSaved: new Date() });
+                    store.put({ id: "main", score: score, lastSaved: new Date() });
 
                     tx.oncomplete = () => {
                         statusEl.textContent = `Saved (${new Date().toLocaleTimeString()})`;
                     };
                 }, 500);
+            }
+
+            function resetScore() {
+                if (!confirm("Reset")) return;
+
+                clearTimeout(saveTimer);
+
+                const tx = db.transaction("player", "readwrite");
+                const store = tx.objectStore("player");
+                store.delete("main");
+
+                tx.oncomplete = () => {
+                    score = 0;
+                    scoreEl.textContent = score.toLocaleString();
+                    statusEl.textContent = "Reset";
+                };
             }
 
             request.onsuccess = (e) => {
@@ -100,13 +118,13 @@
                 database.createObjectStore("player", { keyPath: "id" });
             };
 
-            buttonEl.addEventListener("pointerdown", (e) => {
+            clickButtonEl.addEventListener("pointerdown", (e) => {
                 if (activePointerId !== null || !e.isPrimary) return;
                 if (!db) return;
 
                 activePointerId = e.pointerId;
-                count++;
-                scoreEl.textContent = count.toLocaleString();
+                score++;
+                scoreEl.textContent = score.toLocaleString();
                 scheduleSave();
             });
 
@@ -117,6 +135,8 @@
             };
             window.addEventListener("pointerup", releasePointer);
             window.addEventListener("pointercancel", releasePointer);
+
+            resetButtonEl.addEventListener("click", resetScore);
         </script>
     </body>
 </html>
