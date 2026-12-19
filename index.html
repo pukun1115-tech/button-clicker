@@ -45,7 +45,10 @@
     </head>
     <body>
         <div id="title">Button Clicker</div>
-        <div id="score">0</div>
+        <div id="score">
+            Score<br>
+            0
+        </div>
         <button type="button" id="click-button">Click!</button>
         <div id="status">Loading IndexedDB</div>
         <button type="button" id="reset-button">Reset</button>
@@ -63,6 +66,13 @@
 
             const request = indexedDB.open("ButtonClickerDB", 1);
 
+            function setScore(s) {
+                scoreEl.innerHTML = `
+                    Score<br>
+                    ${s.toLocaleString()}
+                `;
+            }
+            
             function loadScore() {
                 const tx = db.transaction("player", "readonly");
                 const store = tx.objectStore("player");
@@ -72,7 +82,7 @@
                     if (getReq.result) {
                         score = getReq.result.score;
                     }
-                    scoreEl.textContent = score.toLocaleString();
+                    setScore(score);
                     statusEl.textContent = "Ready";
                 };
             }
@@ -103,7 +113,7 @@
 
                 tx.oncomplete = () => {
                     score = 0;
-                    scoreEl.textContent = score.toLocaleString();
+                    setScore(score);
                     statusEl.textContent = "Reset";
                 };
             }
@@ -124,7 +134,7 @@
 
                 activePointerId = e.pointerId;
                 score++;
-                scoreEl.textContent = score.toLocaleString();
+                setScore(score);
                 scheduleSave();
             });
 
